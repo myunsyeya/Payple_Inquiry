@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Payple Test</title>
+</head>
+
+<body>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://democpay.payple.kr/js/v1/payment.js"></script>
+    <script>
+        const CONFIG = {
+            CLIENT_KEY: 'test_DF55F29DA654A8CBC0F0A9DD4B556486',
+            CST_ID: 'test',
+            CUST_KEY: 'abcd1234567890',
+            ORDER_ID: 'TEST_' + Date.now(),
+            ORDER_NAME: '테스트상품',
+            AMOUNT: 1000,
+            USER_NAME: '홍길동',
+            USER_EMAIL: 'test@example.com',
+            USER_PHONE: '01012345678',
+        };
+
+        async function getResult(params) {
+            if (params.PCD_PAY_RST !== 'success') return;
+
+            const authResponse = await fetch('/api/auth', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    cst_id: CONFIG.CST_ID,
+                    custKey: CONFIG.CUST_KEY,
+                    PCD_PAY_TYPE: params.PCD_PAY_TYPE,
+                    PCD_SIMPLE_FLAG: 'Y',
+                }),
+            });
+
+            const authResult = await authResponse.json();
+
+            await fetch('/api/pay', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    PCD_CST_ID: authResult.cst_id,
+                    PCD_CUST_KEY: authResult.custKey,
+                    PCD_AUTH_KEY: authResult.AuthKey,
+                    PCD_PAY_TYPE: params.PCD_PAY_TYPE,
+                    PCD_PAYER_ID: params.PCD_PAYER_ID,
+                    PCD_PAY_GOODS: CONFIG.ORDER_NAME,
+                    PCD_SIMPLE_FLAG: 'Y',
+                    PCD_PAY_TOTAL: CONFIG.AMOUNT,
+                    PCD_PAY_OID: CONFIG.ORDER_ID,
+                    PCD_PAYER_NAME: CONFIG.USER_NAME,
+                    PCD_PAYER_HP: CONFIG.USER_PHONE,
+                    PCD_PAYER_EMAIL: CONFIG.USER_EMAIL,
+                }),
+            });
+        }
+
+        window.addEventListener('load', () => {
+            window.PaypleCpayAuthCheck({
+                clientKey: CONFIG.CLIENT_KEY,
+                callbackFunction: getResult,
+                PCD_PAY_TYPE: 'card',
+                PCD_PAY_WORK: 'CERT',
+                PCD_CARD_VER: '01',
+                PCD_PAY_GOODS: CONFIG.ORDER_NAME,
+                PCD_PAY_TOTAL: CONFIG.AMOUNT,
+                PCD_RST_URL: '/payment/result',
+                PCD_PAY_OID: CONFIG.ORDER_ID,
+                PCD_PAYER_NAME: CONFIG.USER_NAME,
+                PCD_PAYER_EMAIL: CONFIG.USER_EMAIL,
+            });
+        });
+    </script>
+</body>
+
+</html>
